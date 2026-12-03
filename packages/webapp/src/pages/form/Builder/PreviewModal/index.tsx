@@ -6,7 +6,7 @@ import { getFilteredFields } from '../utils'
 import { cn } from '@/utils'
 
 import { Modal, Tabs } from '@/components'
-import { useFormStore, useModal } from '@/store'
+import { useFormStore, useModal, useWorkspaceStore } from '@/store'
 
 import { useStoreContext } from '../store'
 
@@ -18,6 +18,8 @@ const PreviewComponent: FC<PreviewComponentProps> = () => {
   const { t } = useTranslation()
 
   const { form: rawForm, themeSettings } = useFormStore()
+  const { workspace } = useWorkspaceStore()
+  const removeBranding = workspace?.removeBranding
   const { state } = useStoreContext()
   // The Translations view opens the preview in the language it shows
   const { payload } = useModal<{ locale?: string }>('PreviewModal')
@@ -32,10 +34,11 @@ const PreviewComponent: FC<PreviewComponentProps> = () => {
       variables: state.variables,
       settings: {
         ...rawForm?.settings,
-        whitelabelBranding: true
+        // The workspace's setting, which the server adds to a published form
+        removeBranding
       }
     }),
-    [rawForm, themeSettings, state.fields, state.logics, state.variables]
+    [rawForm, themeSettings, state.fields, state.logics, state.variables, removeBranding]
   )
 
   const tabs = useMemo(
