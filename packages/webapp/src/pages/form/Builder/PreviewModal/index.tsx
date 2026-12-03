@@ -1,29 +1,35 @@
-import { FormRenderer } from '@heyform-inc/form-renderer'
-import { FC, useMemo, useState } from 'react'
+import { FormRenderer, getSwitcherLanguages } from '@heyform-inc/form-renderer'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { getInitialFormLanguage } from '../../Render/utils/brower-language'
 import { getFilteredFields } from '../utils'
 import { cn } from '@/utils'
 
-import { Modal, Tabs } from '@/components'
+import { Modal, Select, Tabs } from '@/components'
+import { FORM_LANGUAGE_OPTIONS } from '@/consts'
 import { useFormStore, useModal, useWorkspaceStore } from '@/store'
 
 import { useStoreContext } from '../store'
 
-interface PreviewComponentProps {
-  onClose: () => void
-}
-
-const PreviewComponent: FC<PreviewComponentProps> = () => {
+function PreviewComponent() {
   const { t } = useTranslation()
 
   const { form: rawForm, themeSettings } = useFormStore()
   const { workspace } = useWorkspaceStore()
   const removeBranding = workspace?.removeBranding
   const { state } = useStoreContext()
-  // The Translations view opens the preview in the language it shows
   const { payload } = useModal<{ locale?: string }>('PreviewModal')
   const [platform, setPlatform] = useState('mobile')
+  const [requestedLocale, setRequestedLocale] = useState(payload?.locale)
+  const locale = getInitialFormLanguage(rawForm?.settings, requestedLocale) || 'en'
+  const languageOptions = getSwitcherLanguages(rawForm?.settings).map(value => {
+    const option = FORM_LANGUAGE_OPTIONS.find(language => language.value === value)
+    return {
+      value,
+      label: option ? t(option.translated) : value
+    }
+  })
 
   const form: any = useMemo(
     () => ({
@@ -57,12 +63,24 @@ const PreviewComponent: FC<PreviewComponentProps> = () => {
 
   return (
     <div className="builder-preview-modal flex h-full w-full flex-col overflow-hidden px-2 pb-2">
-      <div className="flex h-14 items-center justify-center">
+      <div
+        className="flex h-14 shrink-0 items-center justify-center gap-2 px-10"
+        onKeyDown={event => event.stopPropagation()}
+      >
         <Tabs.SegmentedControl
           className="hidden sm:flex [&_[data-slot=nav]]:h-9 [&_[data-slot=tablist]_button]:py-0.5"
           tabs={tabs}
           defaultTab={platform}
           onChange={setPlatform}
+        />
+        <Select
+          className="h-9 max-w-full sm:max-w-48"
+          aria-label={t('workspace.sidebar.language')}
+          value={locale}
+          options={languageOptions}
+          disabled={languageOptions.length === 1}
+          contentProps={{ position: 'popper', align: 'start' }}
+          onChange={setRequestedLocale}
         />
       </div>
 
@@ -75,7 +93,8 @@ const PreviewComponent: FC<PreviewComponentProps> = () => {
                 form={form}
                 autoSave={false}
                 query={{}}
-                locale={payload?.locale || form?.settings?.locale || 'en'}
+                locale={locale}
+                onLocaleChange={setRequestedLocale}
                 alwaysShowNextButton={true}
                 enableQuestionList={form?.settings?.enableQuestionList}
                 enableNavigationArrows={form?.settings?.enableNavigationArrows}
@@ -103,7 +122,7 @@ export default function PreviewModal() {
       }}
       onOpenChange={onOpenChange}
     >
-      <PreviewComponent onClose={() => onOpenChange(false)} />
+      <PreviewComponent />
     </Modal>
   )
 }

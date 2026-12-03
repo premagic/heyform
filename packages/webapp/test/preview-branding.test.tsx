@@ -6,11 +6,18 @@ import { MemoryRouter } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 
 import PreviewModal from '../src/pages/form/Builder/PreviewModal'
+import { MobilePreview } from '../src/pages/form/Builder/Translations/MobilePreview'
 import { type IState, StoreContext } from '../src/pages/form/Builder/store'
 import { useAppStore, useFormStore, useWorkspaceStore } from '../src/store'
 import type { FormType, WorkspaceType } from '../src/types'
 
-const previews: Array<[string, ReactElement]> = [['builder preview', <PreviewModal />]]
+const previews: Array<[string, ReactElement]> = [
+  ['builder preview', <PreviewModal />],
+  [
+    'translations preview',
+    <MobilePreview language="en" languages={[]} onLanguageChange={() => {}} />
+  ]
+]
 
 for (const [name, preview] of previews) {
   test.each([
